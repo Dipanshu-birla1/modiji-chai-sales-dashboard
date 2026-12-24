@@ -4,7 +4,7 @@ import plotly.express as px
 
 
 st.set_page_config(
-    page_title="Chai Sales Analytics",
+    page_title="Modiji Chai Sales Analytics",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -200,7 +200,7 @@ if search_customer.strip():
 st.markdown(
     """
     <div class="editorial-header">
-        <h1 class="editorial-title">Chai Sales Analytics Dashboard</h1>
+        <h1 class="editorial-title">Modiji Chai Sales Before 2014</h1>
         <p class="editorial-subtitle">Historical revenue, volume, regional distribution, and customer ledger explorer.</p>
     </div>
     """,
