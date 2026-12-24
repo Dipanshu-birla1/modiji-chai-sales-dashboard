@@ -1,470 +1,416 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 
 
 st.set_page_config(
-    page_title="Modiji Chai Sales | Before 2014",
-    page_icon="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0y58XRiabfTpjd2GTS48UH7F0b19gWLOJwKdxLDXFVQ&s=10",
+    page_title="Chai Sales Analytics",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+    header[data-testid="stHeader"] { display: none; }
+    div[data-testid="stToolbar"] { display: none; }
+    footer { display: none; }
+
+    html, body, .stApp {
+        background-color: #FFFFFF;
+        color: #1C1917;
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        overflow-x: hidden;
+    }
+
+    .block-container {
+        max-width: 1080px;
+        padding-top: 1.75rem;
+        padding-bottom: 2.5rem;
+        margin: 0 auto;
+    }
+
+    section[data-testid="stSidebar"] {
+        background-color: #FAF8F5;
+        border-right: 1px solid #E7E5E4;
+    }
+
+    .editorial-header {
+        border-bottom: 1px solid #E7E5E4;
+        padding-bottom: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .editorial-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #1C1917;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.25rem 0;
+    }
+
+    .editorial-subtitle {
+        font-size: 0.95rem;
+        color: #57534E;
+        margin: 0;
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+        background-color: #FFFFFF;
+        border: 1px solid #E7E5E4;
+        border-radius: 8px;
+        padding: 0.95rem 1rem;
+    }
+
+    .kpi-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #78716C;
+        margin-bottom: 0.3rem;
+    }
+
+    .kpi-value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #1C1917;
+        margin: 0;
+    }
+
+    div[data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E7E5E4;
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+    }
+
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #E7E5E4;
+        border-radius: 8px;
+    }
+
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 6px;
+        border: 1px solid #E7E5E4;
+        font-weight: 500;
+        box-shadow: none;
+    }
+
+    .stButton > button[kind="primary"] {
+        background-color: #B45309;
+        border-color: #B45309;
+        color: #FFFFFF;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 
-
-st.markdown("""
-<style>
-/* Main background */
-.stApp {
-    background-color: #FFF7ED;
-    color: #431407;
-}
-
-/* Main content text */
-[data-testid="stAppViewContainer"] .main p,
-[data-testid="stAppViewContainer"] .main label,
-[data-testid="stAppViewContainer"] .main span,
-[data-testid="stAppViewContainer"] .main h1,
-[data-testid="stAppViewContainer"] .main h2,
-[data-testid="stAppViewContainer"] .main h3 {
-    color: #431407;
-}
-
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background-color: #7C2D12;
-}
-
-[data-testid="stSidebar"] * {
-    color: #FFF7ED;
-}
-
-/* KPI cards */
-[data-testid="stMetric"] {
-    background-color: #FFFFFF;
-    border: 1px solid #FED7AA;
-    border-radius: 12px;
-    padding: 16px;
-}
-
-[data-testid="stMetric"] label,
-[data-testid="stMetric"] [data-testid="stMetricValue"],
-[data-testid="stMetric"] [data-testid="stMetricDelta"] {
-    color: #7C2D12 !important;
-}
-
-/* Buttons */
-.stButton > button {
-    background-color: #EA580C;
-    color: #FFFFFF;
-    border: none;
-    border-radius: 8px;
-}
-
-.stButton > button:hover {
-    background-color: #C2410C;
-    color: #FFFFFF;
-}
-
-/* Tabs */
-button[data-baseweb="tab"] {
-    color: #7C2D12 !important;
-}
-
-/* Dataframe borders */
-[data-testid="stDataFrame"] {
-    border: 1px solid #FED7AA;
-    border-radius: 8px;
-}
-</style>
-""", unsafe_allow_html=True)
-
-
 @st.cache_data
-def load_data(uploaded_file=None):
-    if uploaded_file is not None:
-        data = pd.read_csv(uploaded_file)
-    else:
-        data = pd.read_csv("modiji_chai_sales_satire_v2.csv")
-
-    data.columns = data.columns.str.strip()
+def load_data() -> pd.DataFrame:
+    data = pd.read_csv("modiji_chai_sales.csv")
     data["Date"] = pd.to_datetime(data["Date"], errors="coerce")
-    data["Revenue_INR"] = pd.to_numeric(
-        data["Revenue_INR"], errors="coerce"
-    ).fillna(0)
-    data["Cups_Sold"] = pd.to_numeric(
-        data["Cups_Sold"], errors="coerce"
-    ).fillna(0)
-    data["Year"] = pd.to_numeric(data["Year"], errors="coerce")
+    data["Revenue_INR"] = pd.to_numeric(data["Revenue_INR"], errors="coerce").fillna(0)
+    data["Cups_Sold"] = pd.to_numeric(data["Cups_Sold"], errors="coerce").fillna(0)
+    data["Year"] = data["Year"].astype(str).str.strip()
     return data
 
-st.title("Modiji Chai Sales")
-st.subheader("Before 2014 — The Great Vishawguru")
-st.subheader("ONLY TWO PAYMENT METHODS ACCEPTED   PM CARE FUNDS  &&  CHANDA CHORI FUND ")
 
-st.markdown("""
-<div style="
-    background: linear-gradient(110deg, #7C2D12, #C2410C, #F97316);
-    padding: 22px 26px;
-    border-radius: 16px;
-    color: white;
-    margin: 18px 0 24px 0;
-">
-    <div style="font-size: 13px; opacity: 0.9;">
-        CHAI FROM PM CARE FUNDS
-    </div>
-    <div style="font-size: 25px; font-weight: 800; margin: 8px 0;">
-        MODIJI KI CHAI KE CHARCHE! 
-    </div>
-    <div style="font-size: 13px;">
-        A political satire concept — names below are parody references,
-        not verified funders, donors, or financial contributors.
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-funders = [
-    ("Gautam Adani", "Wood producer for ignition"),
-    ("Mukesh Ambani", "Real boss of chai tapri"),
-    ("Amit Shah", "Milk producer"),
-    ("Nitin Gadkari", "Ethanol dalo sugar nikalo"),
-    ("Gyanesh Kumar", "Free leadership"),
-]
-
-cols = st.columns(5)
-
-for col, (name, caption) in zip(cols, funders):
-    with col:
-        st.markdown(f"""
-        <div style="
-            background: #FFFFFF;
-            border: 1px solid #FDBA74;
-            border-top: 5px solid #EA580C;
-            border-radius: 12px;
-            padding: 16px 12px;
-            min-height: 118px;
-            text-align: center;
-            box-shadow: 0 3px 10px rgba(124,45,18,0.06);
-        ">
-            <div style="font-size: 15px; font-weight: 800; color: #7C2D12;">
-                {name}
-            </div>
-            <div style="font-size: 12px; color: #9A3412; margin-top: 10px;">
-                {caption}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-st.caption(
-    "Satire only: no real funding, donations, or financial relationships are implied."
-)
-
-st.caption(
-    "Political satire dashboard. All transactions, amounts and "
-    "customer associations are synthetic, not historical records."
-)
-
-@st.cache_data
-def load_data():
-    return pd.read_csv("modiji_chai_sales.csv")
-
-try:
-    df = load_data()
-except FileNotFoundError:
-    st.error("ERROR 404 ,FILE NOT FOUND.")
-    st.stop()
-try:
-    df = load_data()
-except FileNotFoundError:
-    st.error("ERROR 404 ,FILE NOT FOUND.")
-    st.stop()
-except Exception as e:
-    st.error(f"CSV Load krna pahle expired maggie ke fate hue wrapper: {e}")
-    st.stop()
-
-required = [
-    "Year", "State", "City", "Customer_Name", "Customer_Category",
-    "Chai_Type", "Cups_Sold", "Revenue_INR", "Payment_Method",
-    "Order_ID", "Date"
-]
-missing = [c for c in required if c not in df.columns]
-if missing:
-    st.error(f"coloumn not founnd: {missing}")
-    st.stop()
-
-
-st.sidebar.title("Chai Control Room")
-st.sidebar.caption("Choose filters to explore the fictional ledger.")
-
-def options_for(column):
-    return sorted(df[column].dropna().unique().tolist(), key=str)
-
-year_options = ["All"] + options_for("Year")
-state_options = ["All"] + options_for("State")
-city_options = ["All"] + options_for("City")
-customer_options = ["All"] + options_for("Customer_Name")
-chai_options = ["All"] + options_for("Chai_Type")
-payment_options = ["All"] + options_for("Payment_Method")
-channel_options = (
-    ["All"] + options_for("Order_Channel")
-    if "Order_Channel" in df.columns else ["All"]
-)
-
-selected_year = st.sidebar.selectbox("Year", year_options)
-selected_state = st.sidebar.selectbox("State", state_options)
-selected_city = st.sidebar.selectbox("City", city_options)
-selected_customer = st.sidebar.selectbox("Customer", customer_options)
-selected_chai = st.sidebar.selectbox("Chai Type", chai_options)
-selected_payment = st.sidebar.selectbox("Payment Method", payment_options)
-selected_channel = st.sidebar.selectbox("Order Channel", channel_options)
-
-search = st.sidebar.text_input("Search customer or Order ID")
-
-if st.sidebar.button("Reset filters"):
-    st.rerun()
-
-
-filtered_df = df.copy()
-
-if selected_year != "All":
-    filtered_df = filtered_df[filtered_df["Year"] == selected_year]
-if selected_state != "All":
-    filtered_df = filtered_df[filtered_df["State"] == selected_state]
-if selected_city != "All":
-    filtered_df = filtered_df[filtered_df["City"] == selected_city]
-if selected_customer != "All":
-    filtered_df = filtered_df[
-        filtered_df["Customer_Name"] == selected_customer
-    ]
-if selected_chai != "All":
-    filtered_df = filtered_df[filtered_df["Chai_Type"] == selected_chai]
-if selected_payment != "All":
-    filtered_df = filtered_df[
-        filtered_df["Payment_Method"] == selected_payment
-    ]
-if selected_channel != "All" and "Order_Channel" in filtered_df.columns:
-    filtered_df = filtered_df[
-        filtered_df["Order_Channel"] == selected_channel
-    ]
-
-if search.strip():
-    term = search.strip()
-    mask = (
-        filtered_df["Customer_Name"].astype(str).str.contains(
-            term, case=False, na=False
-        )
-        | filtered_df["Order_ID"].astype(str).str.contains(
-            term, case=False, na=False
-        )
+def style_plotly_chart(fig):
+    fig.update_layout(
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(color="#1C1917", family="sans-serif"),
+        margin=dict(l=16, r=16, t=44, b=16),
+        xaxis=dict(gridcolor="#E7E5E4", linecolor="#E7E5E4"),
+        yaxis=dict(gridcolor="#E7E5E4", linecolor="#E7E5E4"),
     )
-    filtered_df = filtered_df[mask]
+    return fig
 
+
+try:
+    df = load_data()
+except Exception as exc:
+    st.error(f"Could not load modiji_chai_sales.csv: {exc}")
+    st.stop()
+
+required_cols = [
+    "Year",
+    "State",
+    "City",
+    "Customer_Name",
+    "Customer_Category",
+    "Chai_Type",
+    "Cups_Sold",
+    "Revenue_INR",
+    "Payment_Method",
+    "Order_ID",
+    "Date",
+]
+missing_cols = [c for c in required_cols if c not in df.columns]
+if missing_cols:
+    st.error(f"Missing required columns in dataset: {missing_cols}")
+    st.stop()
+
+st.sidebar.header("Filters")
+
+years = sorted(df["Year"].dropna().unique().tolist())
+selected_years = st.sidebar.multiselect("Year", options=years, default=years)
+
+states = sorted(df["State"].dropna().unique().tolist())
+selected_states = st.sidebar.multiselect("State", options=states, default=states)
+
+categories = sorted(df["Customer_Category"].dropna().unique().tolist())
+selected_categories = st.sidebar.multiselect(
+    "Customer Category", options=categories, default=categories
+)
+
+chai_types = sorted(df["Chai_Type"].dropna().unique().tolist())
+selected_chai = st.sidebar.multiselect("Chai Type", options=chai_types, default=chai_types)
+
+payment_methods = sorted(df["Payment_Method"].dropna().unique().tolist())
+selected_payments = st.sidebar.multiselect(
+    "Payment Method", options=payment_methods, default=payment_methods
+)
+
+search_customer = st.sidebar.text_input("Search Customer Name", "")
+
+filtered_df = df[
+    (df["Year"].isin(selected_years))
+    & (df["State"].isin(selected_states))
+    & (df["Customer_Category"].isin(selected_categories))
+    & (df["Chai_Type"].isin(selected_chai))
+    & (df["Payment_Method"].isin(selected_payments))
+].copy()
+
+if search_customer.strip():
+    filtered_df = filtered_df[
+        filtered_df["Customer_Name"].str.contains(search_customer.strip(), case=False, na=False)
+    ]
+
+st.markdown(
+    """
+    <div class="editorial-header">
+        <h1 class="editorial-title">Chai Sales Analytics Dashboard</h1>
+        <p class="editorial-subtitle">Historical revenue, volume, regional distribution, and customer ledger explorer.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 total_revenue = filtered_df["Revenue_INR"].sum()
-total_orders = filtered_df["Order_ID"].nunique()
 total_cups = filtered_df["Cups_Sold"].sum()
+total_orders = len(filtered_df)
+avg_order_value = (total_revenue / total_orders) if total_orders > 0 else 0
 
-top_city_series = filtered_df.groupby("City")["Revenue_INR"].sum()
-top_city = (
-    top_city_series.idxmax()
-    if not top_city_series.empty else "N/A"
+st.markdown(
+    f"""
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Revenue</div>
+            <p class="kpi-value">INR {total_revenue:,.0f}</p>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Cups Sold</div>
+            <p class="kpi-value">{total_cups:,.0f}</p>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Orders</div>
+            <p class="kpi-value">{total_orders:,}</p>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Avg Order Value</div>
+            <p class="kpi-value">INR {avg_order_value:,.2f}</p>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
-
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Revenue", f"₹{total_revenue:,.0f}")
-c2.metric("Total Orders", f"{total_orders:,}")
-c3.metric("Cups Sold", f"{total_cups:,.0f}")
-c4.metric("Top City", top_city)
-
-st.caption(f"Showing {len(filtered_df):,} of {len(df):,} records.")
 
 if filtered_df.empty:
-    st.warning("No records match these filters. Change your selection.")
+    st.warning("No records match the current filter selection.")
     st.stop()
 
-
-overview, vip, payments, ledger, explorer = st.tabs([
-    "Overview",
-    "VIP Chai Board",
-    "Payment Department",
-    "Chai Ledger",
-    "Data Explorer"
-])
-
-with overview:
-    left, right = st.columns(2)
-
-    with left:
-        city_revenue = (
-            filtered_df.groupby("City", as_index=False)["Revenue_INR"]
-            .sum().sort_values("Revenue_INR", ascending=False)
-        )
-        fig = px.bar(
-            city_revenue,
-           x="City",
-           y="Revenue_INR",
-           title="City-wise Revenue",
-           color="Revenue_INR",
-           color_continuous_scale=["#FDBA74", "#C2410C"],
-           template="plotly_white"
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    [
+        "Overview",
+        "VIP Chai Board",
+        "Payment Department",
+        "Chai Ledger",
+        "Data Explorer",
+    ]
 )
-        st.plotly_chart(fig, use_container_width=True)
 
-    with right:
-        yearly = (
-            filtered_df.groupby("Year", as_index=False)["Revenue_INR"].sum()
+palette = ["#B45309", "#D97706", "#78716C", "#92400E", "#A8A29E", "#57534E"]
+
+with tab1:
+    col1, col2 = st.columns(2)
+
+    with col1:
+        yearly_rev = (
+            filtered_df.groupby("Year", as_index=False)["Revenue_INR"].sum().sort_values("Year")
         )
-        fig = px.line(
-            yearly, x="Year", y="Revenue_INR",
-            markers=True, title="📈 Chai Revenue Over the Years",
-            color_discrete_sequence=["#EA580C"]
+        fig_year = px.line(
+            yearly_rev,
+            x="Year",
+            y="Revenue_INR",
+            markers=True,
+            title="Chai Revenue Over the Years",
+            color_discrete_sequence=["#B45309"],
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(style_plotly_chart(fig_year), use_container_width=True)
 
-    left, right = st.columns(2)
-    with left:
-        chai_sales = (
-            filtered_df.groupby("Chai_Type", as_index=False)["Cups_Sold"].sum()
+    with col2:
+        chai_rev = (
+            filtered_df.groupby("Chai_Type", as_index=False)["Revenue_INR"]
+            .sum()
+            .sort_values("Revenue_INR", ascending=False)
         )
-        fig = px.pie(
-            chai_sales, names="Chai_Type", values="Cups_Sold",
-            title="Which Chai Rules the Kettle?",
-            color_discrete_sequence=px.colors.sequential.Oranges
+        fig_chai = px.bar(
+            chai_rev,
+            x="Chai_Type",
+            y="Revenue_INR",
+            title="Revenue by Chai Type",
+            color_discrete_sequence=["#B45309"],
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(style_plotly_chart(fig_chai), use_container_width=True)
 
-    with right:
-        st.subheader("Chai Counter")
-        st.write("EK chai = Desh")
-        st.write(f"**{len(filtered_df)}** fictional ledger entries match your filters.")
-        st.write(f"**{filtered_df['Customer_Name'].nunique()}** customer names in this view.")
-        st.info("These are synthetic records made for a satire project.")
+    col3, col4 = st.columns(2)
 
-with vip:
-    st.subheader("VIP Kulhad League")
-    st.caption("Satirical leaderboard — not verified customers or purchases.")
+    with col3:
+        state_rev = (
+            filtered_df.groupby("State", as_index=False)["Revenue_INR"]
+            .sum()
+            .sort_values("Revenue_INR", ascending=False)
+            .head(10)
+        )
+        fig_state = px.bar(
+            state_rev,
+            x="Revenue_INR",
+            y="State",
+            orientation="h",
+            title="Top 10 States by Revenue",
+            color_discrete_sequence=["#D97706"],
+        )
+        fig_state.update_layout(yaxis={"categoryorder": "total ascending"})
+        st.plotly_chart(style_plotly_chart(fig_state), use_container_width=True)
 
-    leaderboard = (
-        filtered_df.groupby("Customer_Name", as_index=False)
+    with col4:
+        cat_rev = (
+            filtered_df.groupby("Customer_Category", as_index=False)["Revenue_INR"]
+            .sum()
+            .sort_values("Revenue_INR", ascending=False)
+        )
+        fig_cat = px.pie(
+            cat_rev,
+            names="Customer_Category",
+            values="Revenue_INR",
+            title="Revenue Share by Customer Category",
+            hole=0.45,
+            color_discrete_sequence=palette,
+        )
+        st.plotly_chart(style_plotly_chart(fig_cat), use_container_width=True)
+
+with tab2:
+    st.subheader("Top Customers by Revenue")
+    vip_df = (
+        filtered_df.groupby(["Customer_Name", "Customer_Category"], as_index=False)
         .agg(
-            Orders=("Order_ID", "nunique"),
-            Cups=("Cups_Sold", "sum"),
-            Revenue=("Revenue_INR", "sum")
+            Total_Cups=("Cups_Sold", "sum"),
+            Total_Revenue=("Revenue_INR", "sum"),
+            Orders=("Order_ID", "count"),
         )
-        .sort_values("Revenue", ascending=False)
-        .head(10)
+        .sort_values("Total_Revenue", ascending=False)
     )
+    fig_vip = px.bar(
+        vip_df.head(15),
+        x="Total_Revenue",
+        y="Customer_Name",
+        color="Customer_Category",
+        orientation="h",
+        title="Top 15 Customers by Revenue",
+        color_discrete_sequence=palette,
+    )
+    fig_vip.update_layout(yaxis={"categoryorder": "total ascending"})
+    st.plotly_chart(style_plotly_chart(fig_vip), use_container_width=True)
+    st.dataframe(vip_df.head(25), use_container_width=True, hide_index=True)
 
-    if not leaderboard.empty:
-        leaderboard.insert(0, "Rank", range(1, len(leaderboard) + 1))
-        st.dataframe(leaderboard, use_container_width=True, hide_index=True)
-
-        fig = px.bar(
-            leaderboard.sort_values("Revenue"),
-            x="Revenue", y="Customer_Name", orientation="h",
-            title="VIP Chai Ledger",
-            color="Revenue",
-            color_continuous_scale=["#FDBA74", "#C2410C"]
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-with payments:
-    st.subheader(" Payment Department")
-    st.caption("Both labels are fictional parody categories, not actual transfers.")
-
-    payment_summary = (
+with tab3:
+    st.subheader("Payment Method Breakdown")
+    pay_df = (
         filtered_df.groupby("Payment_Method", as_index=False)
         .agg(
-            Transactions=("Order_ID", "nunique"),
-            Revenue=("Revenue_INR", "sum")
+            Total_Orders=("Order_ID", "count"),
+            Total_Cups=("Cups_Sold", "sum"),
+            Total_Revenue=("Revenue_INR", "sum"),
         )
+        .sort_values("Total_Revenue", ascending=False)
     )
-    payment_summary["Share (%)"] = (
-        payment_summary["Transactions"]
-        / payment_summary["Transactions"].sum() * 100
-    ).round(1)
-
-    left, right = st.columns(2)
-    with left:
-        fig = px.pie(
-            payment_summary, names="Payment_Method", values="Transactions",
-            title="Transaction Category Split",
-            color_discrete_sequence=["#EA580C", "#FDBA74"]
+    col_p1, col_p2 = st.columns(2)
+    with col_p1:
+        fig_pay_rev = px.bar(
+            pay_df,
+            x="Payment_Method",
+            y="Total_Revenue",
+            title="Revenue by Payment Method",
+            color_discrete_sequence=["#B45309"],
         )
-        st.plotly_chart(fig, use_container_width=True)
-    with right:
-        fig = px.bar(
-            payment_summary, x="Payment_Method", y="Revenue",
-            title="Revenue by Satirical Category",
-            color="Payment_Method",
-            color_discrete_sequence=["#C2410C", "#FB923C"]
+        st.plotly_chart(style_plotly_chart(fig_pay_rev), use_container_width=True)
+    with col_p2:
+        fig_pay_orders = px.pie(
+            pay_df,
+            names="Payment_Method",
+            values="Total_Orders",
+            title="Order Count by Payment Method",
+            hole=0.45,
+            color_discrete_sequence=palette,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(style_plotly_chart(fig_pay_orders), use_container_width=True)
 
-    st.dataframe(payment_summary, use_container_width=True, hide_index=True)
+    st.dataframe(pay_df, use_container_width=True, hide_index=True)
 
-with ledger:
-    st.subheader("The Chai Ledger")
-    st.caption("Search and inspect every matching synthetic transaction.")
-
-    page_size = st.selectbox("Rows per page", [10, 25, 50, 100], index=1)
-    total_pages = max(1, (len(filtered_df) + page_size - 1) // page_size)
-    page = st.number_input(
-        "Page", min_value=1, max_value=total_pages, value=1, step=1
+with tab4:
+    st.subheader("Chai Ledger")
+    ledger_df = (
+        filtered_df.groupby(["Year", "Chai_Type"], as_index=False)
+        .agg(
+            Orders=("Order_ID", "count"),
+            Cups_Sold=("Cups_Sold", "sum"),
+            Revenue_INR=("Revenue_INR", "sum"),
+        )
+        .sort_values(["Year", "Revenue_INR"], ascending=[True, False])
     )
-    start = (page - 1) * page_size
-    page_df = filtered_df.iloc[start:start + page_size]
+    st.dataframe(ledger_df, use_container_width=True, hide_index=True)
 
-    st.dataframe(page_df, use_container_width=True, hide_index=True)
-    st.caption(f"Page {page} of {total_pages}")
-
-    st.download_button(
-        "⬇Download filtered CSV",
-        data=filtered_df.to_csv(index=False).encode("utf-8"),
-        file_name="filtered_chai_sales_satire.csv",
-        mime="text/csv"
-    )
-
-with explorer:
+with tab5:
     st.subheader("Data Explorer")
-    st.write("Inspect columns, types and missing values.")
+    st.dataframe(filtered_df, use_container_width=True, hide_index=True)
 
-    selected_columns = st.multiselect(
-        "Choose columns to display",
-        options=filtered_df.columns.tolist(),
-        default=filtered_df.columns.tolist()
-    )
-
-    if selected_columns:
-        st.dataframe(
-            filtered_df[selected_columns],
+    col_d1, col_d2 = st.columns(2)
+    with col_d1:
+        filtered_csv = filtered_df.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="Download Filtered CSV",
+            data=filtered_csv,
+            file_name="modiji_chai_sales_filtered.csv",
+            mime="text/csv",
             use_container_width=True,
-            hide_index=True
         )
-
-    quality = pd.DataFrame({
-        "Column": filtered_df.columns,
-        "Data Type": [str(filtered_df[c].dtype) for c in filtered_df.columns],
-        "Missing Values": [int(filtered_df[c].isna().sum()) for c in filtered_df.columns],
-        "Unique Values": [int(filtered_df[c].nunique()) for c in filtered_df.columns]
-    })
-
-    with st.expander("View data quality report"):
-        st.dataframe(quality, use_container_width=True, hide_index=True)
-
-    st.download_button(
-        "⬇Download full original dataset",
-        data=df.to_csv(index=False).encode("utf-8"),
-        file_name="modiji_chai_sales.csv",
-        mime="text/csv"
-    )
-
-
-st.divider()
-st.caption(
-     "YEH SAB SIRF FUN KE LIYE KIYA GYA HE"
-     "KUCH FALTU BOL KE APNI MURKHATA KA PRAMANN NAH DE"
-     "DHANYWAD"
-    
-)
+    with col_d2:
+        full_csv = df.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="Download Full Original Dataset",
+            data=full_csv,
+            file_name="modiji_chai_sales.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
